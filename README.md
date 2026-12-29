@@ -4,6 +4,8 @@
 
 I designed, assembled, and tested a four-layer ESP32 motion-control board for an educational robot. It drives four stepper motors, returns wheel odometry to a Jetson Orin Nano, and coordinates battery startup and shutdown.
 
+[Engineering report](docs/engineering-report.pdf) · [Board bring-up and photos](https://matthewsakhno.com/building-the-pcb-and-electrical-system-for-sn-ai-l/) · [SN.AI.l demos](https://github.com/MatthewSak/snail-education-robot#in-the-demos)
+
 ![The assembled SN.AI.l educational robot on the ISIR bench](https://matthewsakhno.com/wp-content/uploads/2021/06/snail-doc-image-1.webp)
 
 | Subsystem | Design |
@@ -12,6 +14,12 @@ I designed, assembled, and tested a four-layer ESP32 motion-control board for an
 | Feedback | Wheel encoder data sent from the ESP32 to the Jetson over serial |
 | Power | Fused 12 V input, battery sensing, and a button-triggered high-side latch |
 | Application | ROS 2 navigation, 3D mapping, and browser-based robot control |
+
+## Electrical architecture
+
+![Block diagram connecting the motion-control PCB, stepper motors, Jetson, power button, and battery system](docs/control-system-architecture.webp)
+
+The Jetson sends movement requests. The ESP32 handles wheel timing and encoder feedback while keeping the supply on through an orderly shutdown. The diagram shows the electrical interfaces at the system level.
 
 ## What I designed
 
