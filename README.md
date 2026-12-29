@@ -28,3 +28,7 @@ After installation, I checked the motion path from a Jetson command to the wheel
 [Public control-board case study](https://matthewsakhno.com/building-the-pcb-and-electrical-system-for-sn-ai-l/) · [SN.AI.l system integration case](https://github.com/MatthewSak/snail-education-robot)
 
 [All projects](https://github.com/MatthewSak/engineering-portfolio)
+
+## Engineering report and project files
+
+[Engineering report (PDF)](docs/engineering-report.pdf) · [Report source (Markdown)](docs/engineering-report.md)
