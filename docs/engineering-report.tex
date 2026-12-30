@@ -1,0 +1,138 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[top=22mm,bottom=21mm,left=22mm,right=22mm]{geometry}
+\usepackage{XCharter}
+\usepackage{xcolor,graphicx,tabularx,booktabs,tikz}
+\usepackage{titlesec,enumitem,needspace,fancyhdr,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+
+\definecolor{ink}{HTML}{1B2837}
+\definecolor{accent}{HTML}{106067}
+\definecolor{muted}{HTML}{506170}
+\definecolor{rulegray}{HTML}{C5D1D6}
+\definecolor{panel}{HTML}{F0F6F6}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,pdfauthor={Matthew Sakhno}}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\linespread{1.05}
+\raggedbottom
+\setlist{topsep=2pt,itemsep=2pt,parsep=0pt,leftmargin=1.6em}
+\titleformat{\section}{\normalfont\sffamily\bfseries\large\color{accent}}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\sffamily\bfseries\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt}{2pt}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\footnotesize\sffamily\textcolor{muted}{Matthew Sakhno \enspace / \enspace Engineering report}}
+\fancyfoot[R]{\footnotesize\sffamily\textcolor{muted}{\thepage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\newcommand{\reportheading}[1]{%
+  \noindent{\small\sffamily\bfseries\color{accent} ENGINEERING REPORT}\par\vspace{4pt}
+  {\raggedright\fontsize{23}{27}\selectfont\bfseries #1\par}\vspace{4pt}
+  {\small\sffamily\href{https://matthewsakhno.com/}{Matthew Sakhno}}\par
+  \vspace{4pt}{\color{rulegray}\hrule height 0.6pt}\vspace{8pt}}
+
+% Diagram boxes use the same labels and directions as the published report.
+\tikzset{component/.style={draw=accent,fill=panel,rounded corners=3pt,
+      minimum height=11mm,text width=27mm,align=center,inner sep=2mm,font=\small\sffamily},
+    cable/.style={draw=accent,thick,-{Stealth}},
+    edgecaption/.style={font=\scriptsize\sffamily,text=muted,align=center,fill=white,inner sep=1pt}}
+\hypersetup{pdftitle={SN.AI.l motion-control engineering report}}
+\begin{document}
+\reportheading{SN.AI.l motion-control}
+
+Matthew Sakhno · Robotics engineering internship at ISIR, 2025
+
+\Needspace{3\baselineskip}\section*{Engineering objective}
+
+SN.AI.l needed to move from a bench prototype with loose driver modules and temporary wiring to a battery-powered educational robot. I designed, assembled, and tested a four-layer control board to consolidate wheel actuation, encoder feedback, and startup and shutdown. It connects a Jetson Orin Nano, which runs the robot’s higher-level software, to the electrical loads and feedback devices in the chassis.
+
+\begin{center}
+\includegraphics[width=0.72\linewidth]{report-figures/control-system-architecture.png}\par
+\small\itshape Published SN.AI.l electrical architecture
+\end{center}
+
+
+The diagram traces power from the battery system and motion from the Jetson through the ESP32 to the wheels. The ESP32 returns encoder-derived wheel feedback to the Jetson, which can combine it with observations from the LiDAR and camera.
+
+\Needspace{3\baselineskip}\section*{Functional architecture}
+
+{\small\renewcommand{\arraystretch}{1.27}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}Y@{}}
+\toprule
+\textbf{Function} & \textbf{Implementation} \\
+\midrule
+High-level motion & The Jetson handles navigation, sensor processing, and the browser interface. It sends movement requests over serial. \\
+Wheel timing & The ESP32 generates separate STEP and DIR signals for the four TMC2209 channels. A shared UART carries driver configuration such as current settings. \\
+Feedback & The ESP32 reads wheel encoders and returns motion information over serial. It also handles the head servo and battery sensing. \\
+Power & The fused 12 V input feeds the motor side. The 3.3 V logic is routed away from motor-current paths. The latch uses a P-channel high-side switch and lets the ESP32 keep the Jetson powered during shutdown. \\
+\bottomrule
+\end{tabularx}}
+
+
+Independent pulse timing lets the four wheels follow different velocity commands. Configuration can use a shared serial connection because it does not need to deliver time-critical wheel pulses. That division kept direct timing control on the microcontroller and made the Jetson interface about requested motion and reported feedback.
+
+\clearpage
+
+\Needspace{3\baselineskip}\section*{Startup and shutdown}
+
+\begin{enumerate}
+
+\item
+
+A button press starts the switched rail and gives the ESP32 time to boot.
+
+\item
+
+The ESP32 takes over the hold signal. The supply stays on when the button is released, and the Jetson can boot.
+
+\item
+
+A later button press requests an orderly Linux shutdown. The ESP32 keeps the supply on while the Jetson shuts down.
+
+\item
+
+The ESP32 releases the latch after the sequence so the system can power off.
+
+\end{enumerate}
+
+\Needspace{3\baselineskip}\section*{Bring-up results}
+
+{\small\renewcommand{\arraystretch}{1.27}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}Y@{}}
+\toprule
+\textbf{Stage} & \textbf{What I checked} \\
+\midrule
+Bench prototype & Driver wiring, current settings, UART communication, and the shutdown sequence were checked separately with the driver boards accessible for changes. \\
+First assembled board & The direction and serial interfaces could work while the power latch still switched intermittently. Replacing the bipolar driver with an N-channel MOSFET resolved the switching problem observed on the assembled board. The high-side power switch stayed in the design. \\
+Integrated robot & I checked the end-to-end loop in the chassis. A motion request from the Jetson reached the ESP32 and wheel drivers, and encoder feedback returned to the Jetson for navigation. \\
+\bottomrule
+\end{tabularx}}
+
+
+These are functional bring-up results. The public case documents the observed latch fix and end-to-end motion path. It does not publish quantitative wheel-speed error, load margins, or shutdown reliability over repeated cycles.
+
+\Needspace{3\baselineskip}\section*{Repeatable checks for a future revision}
+
+\begin{itemize}
+
+\item
+
+Check each driver independently. Request motion in both directions and compare the direction of the returned encoder count with the request.
+
+\item
+
+Exercise startup and shutdown with the Jetson connected. Confirm the switched rail remains present until Linux has finished its shutdown sequence.
+
+\item
+
+Run the end-to-end serial loop with the chassis assembled. Check whether wheel motion reports remain consistent with the direction commanded by the Jetson.
+
+\end{itemize}
+
+\href{https://matthewsakhno.com/building-the-pcb-and-electrical-system-for-sn-ai-l/}{Public motion-control case study and assembled-board photos} · \href{https://github.com/MatthewSak/snail-education-robot}{System integration and teaching interface}
+
+\end{document}

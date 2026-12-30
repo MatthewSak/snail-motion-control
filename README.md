@@ -39,4 +39,4 @@ After installation, I checked the motion path from a Jetson command to the wheel
 
 ## Engineering report and project files
 
-[Engineering report (PDF)](docs/engineering-report.pdf) · [Report source (Markdown)](docs/engineering-report.md)
+[Engineering report (PDF)](docs/engineering-report.pdf) · [LaTeX source](docs/engineering-report.tex)
