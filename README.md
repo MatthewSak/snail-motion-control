@@ -6,7 +6,7 @@ I designed, assembled, and tested a four-layer ESP32 motion-control board for an
 
 [Engineering report](docs/engineering-report.pdf) · [Board bring-up and photos](https://matthewsakhno.com/building-the-pcb-and-electrical-system-for-sn-ai-l/) · [SN.AI.l demos](https://github.com/MatthewSak/snail-education-robot#in-the-demos)
 
-![The assembled SN.AI.l educational robot on the ISIR bench](https://matthewsakhno.com/wp-content/uploads/2021/06/snail-doc-image-1.webp)
+<img src="https://matthewsakhno.com/wp-content/uploads/2026/06/snail-cover.webp" width="600" alt="Assembled purple SN.AI.l motion-control PCB between the stepper-driver heat sinks">
 
 | Subsystem | Design |
 |---|---|
