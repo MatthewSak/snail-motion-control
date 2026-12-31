@@ -56,7 +56,7 @@ SN.AI.l needed to move from a bench prototype with loose driver modules and temp
 \end{center}
 
 
-The diagram traces power from the battery system and motion from the Jetson through the ESP32 to the wheels. The ESP32 returns encoder-derived wheel feedback to the Jetson, which can combine it with observations from the LiDAR and camera.
+The battery path feeds the PCB and the Jetson’s DC jack on separate branches. The Jetson sends motion requests to the ESP32 over isolated USB serial. The ESP32 returns encoder-derived wheel feedback for use alongside LiDAR and camera observations.
 
 \Needspace{3\baselineskip}\section*{Functional architecture}
 
@@ -68,7 +68,7 @@ The diagram traces power from the battery system and motion from the Jetson thro
 High-level motion & The Jetson handles navigation, sensor processing, and the browser interface. It sends movement requests over serial. \\
 Wheel timing & The ESP32 generates separate STEP and DIR signals for the four TMC2209 channels. A shared UART carries driver configuration such as current settings. \\
 Feedback & The ESP32 reads wheel encoders and returns motion information over serial. It also handles the head servo and battery sensing. \\
-Power & The fused 12 V input feeds the motor side. The 3.3 V logic is routed away from motor-current paths. The latch uses a P-channel high-side switch and lets the ESP32 keep the Jetson powered during shutdown. \\
+Power & The fused 12 V input feeds the motor side. The 3.3 V logic is routed away from motor-current paths. A P-channel high-side latch switches the PCB rail. The Jetson has a separate DC feed. \\
 \bottomrule
 \end{tabularx}}
 
@@ -83,19 +83,19 @@ Independent pulse timing lets the four wheels follow different velocity commands
 
 \item
 
-A button press starts the switched rail and gives the ESP32 time to boot.
+A button press energizes the PCB rail in hardware and gives the ESP32 time to boot.
 
 \item
 
-The ESP32 takes over the hold signal. The supply stays on when the button is released, and the Jetson can boot.
+The ESP32 asserts the hold signal for the PCB rail. It pulses the Jetson’s power-button input through a MOSFET module to start the Jetson.
 
 \item
 
-A later button press requests an orderly Linux shutdown. The ESP32 keeps the supply on while the Jetson shuts down.
+A later button press prompts the ESP32 to request Linux shutdown over isolated USB serial. A Linux service handles that request while the ESP32 holds the PCB rail on.
 
 \item
 
-The ESP32 releases the latch after the sequence so the system can power off.
+The ESP32 releases the latch at the end of the sequence, switching off the PCB rail. The Jetson’s DC jack remains connected to the separate battery feed.
 
 \end{enumerate}
 
@@ -125,7 +125,7 @@ Check each driver independently. Request motion in both directions and compare t
 
 \item
 
-Exercise startup and shutdown with the Jetson connected. Confirm the switched rail remains present until Linux has finished its shutdown sequence.
+Exercise startup and shutdown with the Jetson connected. Confirm that the PCB rail stays on through Linux shutdown and that its latch leaves the Jetson DC feed connected.
 
 \item
 
